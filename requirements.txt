@@ -1,0 +1,7 @@
+
+openai
+python-dotenv
+sounddevice
+scipy
+faster-whisper
+pyttsx3
