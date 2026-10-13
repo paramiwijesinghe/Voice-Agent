@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Agent</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #6b7385;
+    --you: #dbeafe; --bot: #eef0f4; --accent: #2563eb; --rec: #dc2626; --border: #e2e5ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11141b; --card: #1a1f2a; --text: #e8ebf2; --muted: #98a0b3;
+            --you: #1e3a6b; --bot: #262c3a; --accent: #60a5fa; --rec: #f87171; --border: #2c3344; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+         min-height: 100vh; display: flex; justify-content: center; padding: 16px; }
+  main { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 12px; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 20px; margin: 0; }
+  .conn { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #9aa1b2; }
+  .dot.on { background: #16a34a; }
+  #chat { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+          padding: 14px; min-height: 340px; max-height: 60vh; overflow-y: auto;
+          display: flex; flex-direction: column; gap: 10px; }
+  .empty { color: var(--muted); text-align: center; margin: auto; }
+  .msg { max-width: 85%; padding: 9px 13px; border-radius: 14px; white-space: pre-wrap; }
+  .msg small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+  .you { align-self: flex-end; background: var(--you); border-bottom-right-radius: 4px; }
+  .bot { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 4px; }
+  #status { min-height: 24px; text-align: center; color: var(--muted); font-size: 14px; }
+  #status.error { color: var(--rec); }
+  .controls { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #mic { width: 88px; height: 88px; border-radius: 50%; border: none; cursor: pointer;
+         background: var(--accent); color: #fff; font-size: 34px; line-height: 1;
+         box-shadow: 0 4px 14px rgba(37,99,235,.35); transition: transform .1s; }
+  #mic:hover:not(:disabled) { transform: scale(1.05); }
+  #mic:disabled { opacity: .5; cursor: not-allowed; }
+  #mic.recording { background: var(--rec); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,.5); } 100% { box-shadow: 0 0 0 22px rgba(220,38,38,0); } }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  button.small { background: var(--card); color: var(--text); border: 1px solid var(--border);
+                 border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  label { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .hint { font-size: 13px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Voice Agent</h1>
+    <div class="conn"><span id="dot" class="dot"></span><span id="connText">Connecting...</span></div>
+  </header>
+
+  <div id="chat"><div class="empty" id="empty">Click the microphone, speak, then click it again to send.</div></div>
+  <div id="status"></div>
+
+  <div class="controls">
+    <button id="mic" disabled aria-label="Start recording">🎤</button>
+    <div class="row">
+      <label><input type="checkbox" id="speakToggle" checked> Speak replies aloud</label>
+      <button class="small" id="stopSpeak">Stop speaking</button>
+      <button class="small" id="clear">New conversation</button>
+    </div>
+    <div class="hint">Open this page at <b>http://localhost:8000</b> so the browser allows the microphone.</div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const mic = $("mic"), chat = $("chat"), statusEl = $("status");
+
+let ws = null, recorder = null, stream = null, chunks = [], busy = false;
+
+function setStatus(text, isError = false) {
+  statusEl.textContent = text || "";
+  statusEl.className = isError ? "error" : "";
+}
+
+function addMessage(who, text) {
+  const empty = $("empty"); if (empty) empty.remove();
+  const div = document.createElement("div");
+  div.className = "msg " + (who === "you" ? "you" : "bot");
+  const label = document.createElement("small");
+  label.textContent = who === "you" ? "You" : "Assistant";
+  div.appendChild(label);
+  div.appendChild(document.createTextNode(text));
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function setBusy(value) {
+  busy = value;
+  mic.disabled = value || !ws || ws.readyState !== WebSocket.OPEN;
+}
+
+// ---- WebSocket to the server (running in Docker) ----
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+
+  ws.onopen = () => {
+    $("dot").classList.add("on"); $("connText").textContent = "Connected";
+    setBusy(false); setStatus("");
+  };
+  ws.onclose = () => {
+    $("dot").classList.remove("on"); $("connText").textContent = "Disconnected - retrying...";
+    mic.disabled = true;
+    setTimeout(connect, 2000);
+  };
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.type === "status") setStatus(msg.text);
+    else if (msg.type === "transcript") addMessage("you", msg.text);
+    else if (msg.type === "reply") {
+      addMessage("bot", msg.text); setStatus(""); setBusy(false); speak(msg.text);
+    } else if (msg.type === "error") { setStatus(msg.text, true); setBusy(false); }
+  };
+}
+
+// ---- Microphone ----
+function pickMimeType() {
+  const options = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+  return options.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+}
+
+async function startRecording() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus("Microphone not available. Open the page at http://localhost:8000", true);
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  } catch (err) {
+    setStatus("Microphone blocked: allow it in the browser address bar. (" + err.name + ")", true);
+    return;
+  }
+  window.speechSynthesis.cancel();   // don't record the assistant talking
+  chunks = [];
+  const mimeType = pickMimeType();
+  recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+  recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      setBusy(true); setStatus("Sending audio...");
+      ws.send(await blob.arrayBuffer());
+    } else {
+      setStatus("Not connected to the server.", true);
+    }
+  };
+  recorder.start();
+  mic.classList.add("recording"); mic.textContent = "⏹";
+  mic.setAttribute("aria-label", "Stop recording");
+  setStatus("Listening... click again to send.");
+}
+
+function stopRecording() {
+  if (recorder && recorder.state !== "inactive") recorder.stop();
+  mic.classList.remove("recording"); mic.textContent = "🎤";
+  mic.setAttribute("aria-label", "Start recording");
+}
+
+mic.addEventListener("click", () => {
+  if (busy) return;
+  if (recorder && recorder.state === "recording") stopRecording();
+  else startRecording();
+});
+
+// ---- Speaking the reply (browser's built-in voice) ----
+function speak(text) {
+  if (!$("speakToggle").checked || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 1.0;
+  window.speechSynthesis.speak(utter);
+}
+$("stopSpeak").onclick = () => window.speechSynthesis.cancel();
+
+$("clear").onclick = () => {
+  window.speechSynthesis.cancel();
+  chat.innerHTML = '<div class="empty" id="empty">Click the microphone, speak, then click it again to send.</div>';
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "reset" }));
+};
+
+connect();
+</script>
+</body>
+</html>

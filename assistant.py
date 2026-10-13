@@ -16,7 +16,11 @@ class VoiceAssistant:
 
         while True:
             try:
-                input("Press Enter to speak (Ctrl+C to exit)...")
+                print(
+                    "Press Enter to speak (Ctrl+C to exit)...",
+                    flush=True,
+                )
+                input()
 
                 transcript = self.stt.record_and_transcribe()
 

@@ -1,7 +1,7 @@
-
 openai
 python-dotenv
-sounddevice
-scipy
 faster-whisper
-pyttsx3
+# faster-whisper breaks with av 17+ (cannot decode browser audio)
+av>=14,<17
+fastapi
+uvicorn[standard]

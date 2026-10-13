@@ -1,0 +1,5 @@
+# Only needed for terminal mode (python main.py on a PC with a microphone)
+-r requirements.txt
+sounddevice
+scipy
+pyttsx3

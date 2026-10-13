@@ -6,6 +6,7 @@ from config import (
     OPENAI_MODEL,
     MAX_COMPLETION_TOKENS,
     MAX_HISTORY_MESSAGES,
+    REASONING_EFFORT,
     SYSTEM_PROMPT,
 )
 
@@ -23,10 +24,15 @@ class LLMService:
         )
 
         try:
+            params = {}
+            if REASONING_EFFORT:
+                params["reasoning_effort"] = REASONING_EFFORT
+
             response = self.client.chat.completions.create(
                 model=OPENAI_MODEL,
                 messages=self.messages,
                 max_completion_tokens=MAX_COMPLETION_TOKENS,
+                **params,
             )
 
             choice = response.choices[0]
