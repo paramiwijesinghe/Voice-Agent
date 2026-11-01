@@ -59,6 +59,12 @@ class AppConfig:
         self.LIVEKIT_API_KEY = os.getenv("LIVEKIT_API_KEY")
         self.LIVEKIT_API_SECRET = os.getenv("LIVEKIT_API_SECRET")
         self.LIVEKIT_AGENT_NAME = os.getenv("LIVEKIT_AGENT_NAME", "cv-interviewer-119b")
+        
+        # Realtime Model Settings
+        self.LIVEKIT_REALTIME_MODEL = os.getenv("LIVEKIT_REALTIME_MODEL", "google/gemini-3.8-live")
+        self.LIVEKIT_REALTIME_VOICE = os.getenv("LIVEKIT_REALTIME_VOICE", "Puck")
+
+        # Legacy Pipeline Settings (STT / LLM / TTS fallback)
         self.LIVEKIT_STT_MODEL = os.getenv("LIVEKIT_STT_MODEL", "assemblyai/universal-streaming")
         self.LIVEKIT_STT_LANGUAGE = os.getenv("LIVEKIT_STT_LANGUAGE", "en")
         self.LIVEKIT_LLM_MODEL = os.getenv("LIVEKIT_LLM_MODEL", "google/gemma-4-31b-it")

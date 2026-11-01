@@ -53,11 +53,10 @@ voice-agent/
 - **Transport**: WebRTC room connection via LiveKit Cloud / Server.
 - **Role**: Intelligent AI Job Interviewer conducting structured candidate assessments.
 - **Capabilities**:
-  - AssemblyAI streaming STT
-  - Google Gemma LLM reasoning
-  - Cartesia Sonic-3 neural TTS
-  - Real-time VAD & turn detection with pre-emptive generation
+  - Direct speech-to-speech RealtimeModel (`google/gemini-3.8-live` with `Puck` voice)
+  - End-to-end low-latency conversational audio streaming
   - AI-coustics noise cancellation (`ai_coustics.audio_enhancement`)
+  - EndCallTool integration
   - EndCallTool integration
 
 ---
