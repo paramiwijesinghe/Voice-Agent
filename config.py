@@ -1,40 +1,49 @@
+"""Root configuration proxy for backward compatibility.
 
-import os
-from pathlib import Path
+All configuration logic resides in `core.config`.
+"""
 
-from dotenv import load_dotenv
+from core.config import config, AppConfig
+from core.constants import AgentMode
 
-# Project root directory
-BASE_DIR = Path(__file__).resolve().parent
+# Re-export variables for backward compatibility
+BASE_DIR = config.BASE_DIR
+SAMPLE_RATE = config.SAMPLE_RATE
+RECORD_SECONDS = config.RECORD_SECONDS
+WHISPER_MODEL = config.WHISPER_MODEL
+RECORDINGS_DIR = config.RECORDINGS_DIR
+OPENAI_API_KEY = config.OPENAI_API_KEY
+OPENAI_MODEL = config.OPENAI_MODEL
+MAX_COMPLETION_TOKENS = config.MAX_COMPLETION_TOKENS
+MAX_HISTORY_MESSAGES = config.MAX_HISTORY_MESSAGES
+SYSTEM_PROMPT = config.SYSTEM_PROMPT
+REASONING_EFFORT = config.REASONING_EFFORT
 
-load_dotenv(BASE_DIR / ".env")
+# LiveKit variables
+AGENT_MODE = config.AGENT_MODE
+LIVEKIT_URL = config.LIVEKIT_URL
+LIVEKIT_API_KEY = config.LIVEKIT_API_KEY
+LIVEKIT_API_SECRET = config.LIVEKIT_API_SECRET
+LIVEKIT_AGENT_NAME = config.LIVEKIT_AGENT_NAME
 
-# Audio settings
-SAMPLE_RATE = 16000
-RECORD_SECONDS = 6  # terminal mode only
-
-# Speech recognition (faster-whisper): tiny, base, small ...
-WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
-
-# File settings
-RECORDINGS_DIR = BASE_DIR / "recordings"
-
-# LLM settings
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-5-mini")
-
-# Assistant settings
-MAX_COMPLETION_TOKENS = 1000
-MAX_HISTORY_MESSAGES = 10
-SYSTEM_PROMPT = (
-    "You are a friendly personal voice assistant. "
-    "Give clear, concise, natural-sounding answers. "
-    "If you do not know something, say so."
-)
-
-REASONING_EFFORT="low"
-
-if not OPENAI_API_KEY:
-    raise RuntimeError(
-        "OPENAI_API_KEY is missing. Please configure it in your .env file."
-    )
+__all__ = [
+    "config",
+    "AppConfig",
+    "AgentMode",
+    "BASE_DIR",
+    "SAMPLE_RATE",
+    "RECORD_SECONDS",
+    "WHISPER_MODEL",
+    "RECORDINGS_DIR",
+    "OPENAI_API_KEY",
+    "OPENAI_MODEL",
+    "MAX_COMPLETION_TOKENS",
+    "MAX_HISTORY_MESSAGES",
+    "SYSTEM_PROMPT",
+    "REASONING_EFFORT",
+    "AGENT_MODE",
+    "LIVEKIT_URL",
+    "LIVEKIT_API_KEY",
+    "LIVEKIT_API_SECRET",
+    "LIVEKIT_AGENT_NAME",
+]

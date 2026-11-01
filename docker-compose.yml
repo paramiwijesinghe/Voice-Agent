@@ -9,11 +9,11 @@ services:
     environment:
       PYTHONUNBUFFERED: "1"
     ports:
-      # Open http://localhost:8000 in your browser.
+      # Accessible at http://localhost:8000 when AGENT_MODE=basic
       - "8000:8000"
     volumes:
       - ./recordings:/app/recordings
-      # Keep the downloaded Whisper model so rebuilds don't re-download it.
+      # Caches downloaded Whisper/HuggingFace models across container rebuilds
       - whisper_cache:/root/.cache/huggingface
     restart: unless-stopped
 

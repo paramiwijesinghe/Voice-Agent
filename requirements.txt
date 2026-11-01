@@ -1,7 +1,21 @@
-openai
-python-dotenv
-faster-whisper
+sounddevice
+scipy
+pyttsx3
+
+openai>=1.0.0
+python-dotenv>=1.0.0
+faster-whisper>=1.0.0
 # faster-whisper breaks with av 17+ (cannot decode browser audio)
 av>=14,<17
-fastapi
-uvicorn[standard]
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+pydantic>=2.0.0
+
+# LiveKit Agent Dependencies
+livekit-agents>=0.9.0
+livekit-plugins-ai-coustics
+
+# LangChain ecosystem
+langchain>=0.2.0
+langchain-core>=0.2.0
+langchain-openai>=0.1.0
