@@ -59,16 +59,40 @@ def create_agent_server():
 server = None
 
 
+def start_livekit_web_server():
+    """Start web UI server for LiveKit testing in a background daemon thread."""
+    try:
+        import uvicorn
+        logger.info(
+            "LiveKit web UI server ready at: http://%s:%s",
+            "localhost" if config.SERVER_HOST == "0.0.0.0" else config.SERVER_HOST,
+            config.SERVER_PORT,
+        )
+        uvicorn.run(
+            "modules.livekit_agent.web_server:app",
+            host=config.SERVER_HOST,
+            port=config.SERVER_PORT,
+            log_level="warning",
+        )
+    except Exception as exc:
+        logger.warning("Could not start LiveKit web server: %s", exc)
+
+
 class LiveKitAgentRunner(BaseAgentRunner):
     """Runner for the LiveKit Real-Time WebRTC Voice Agent."""
 
     def run(self, *args: Any, **kwargs: Any) -> None:
-        """Start LiveKit Agent Worker via livekit.agents.cli."""
+        """Start LiveKit Agent Worker via livekit.agents.cli and optional Web UI."""
         config.validate(AgentMode.LIVEKIT)
 
         global server
         if server is None:
             server = create_agent_server()
+
+        # Start Web UI on port 8000 in background daemon thread
+        import threading
+        web_thread = threading.Thread(target=start_livekit_web_server, daemon=True)
+        web_thread.start()
 
         logger.info(
             "Starting LiveKit Agent Worker (agent_name: '%s', model: '%s', voice: '%s')...",

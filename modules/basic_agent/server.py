@@ -53,6 +53,11 @@ if FastAPI is not None:
         return {"status": "ok", "mode": "basic"}
 
 
+    @app.get("/api/mode")
+    async def get_mode():
+        return {"mode": "basic"}
+
+
     async def send(ws: WebSocket, **message):
         await ws.send_text(json.dumps(message))
 
