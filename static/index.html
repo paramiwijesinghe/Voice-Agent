@@ -3,37 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voice Agent</title>
+<title>AI Voice Agent & Interview Evaluation</title>
 <!-- LiveKit Client SDK for WebRTC testing -->
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <style>
   :root {
-    --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #6b7385;
-    --you: #dbeafe; --bot: #eef0f4; --accent: #2563eb; --rec: #dc2626; --border: #e2e5ec;
-    --success: #16a34a;
+    --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+    --you: #e0f2fe; --bot: #f1f5f9; --accent: #2563eb; --rec: #dc2626; --border: #e2e8f0;
+    --success: #16a34a; --warning: #d97706; --danger: #dc2626; --card-header: #f8fafc;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #11141b; --card: #1a1f2a; --text: #e8ebf2; --muted: #98a0b3;
-            --you: #1e3a6b; --bot: #262c3a; --accent: #60a5fa; --rec: #f87171; --border: #2c3344;
-            --success: #22c55e; }
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8;
+            --you: #1e3a8a; --bot: #334155; --accent: #3b82f6; --rec: #ef4444; --border: #334155;
+            --success: #22c55e; --warning: #f59e0b; --danger: #ef4444; --card-header: #1e293b; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
-         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
          min-height: 100vh; display: flex; justify-content: center; padding: 16px; }
-  main { width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 12px; }
-  header { display: flex; justify-content: space-between; align-items: center; }
+  main { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 12px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4px; }
   h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 8px; }
   .badge { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--accent); color: white; text-transform: uppercase; font-weight: 600; }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
   .conn { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: #9aa1b2; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; }
   .dot.on { background: var(--success); }
+  
   #chat { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-          padding: 14px; min-height: 320px; max-height: 55vh; overflow-y: auto;
-          display: flex; flex-direction: column; gap: 10px; }
+          padding: 16px; min-height: 320px; max-height: 52vh; overflow-y: auto;
+          display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
   .empty { color: var(--muted); text-align: center; margin: auto; }
-  .msg { max-width: 85%; padding: 9px 13px; border-radius: 14px; white-space: pre-wrap; }
-  .msg small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; font-size: 14.5px; }
+  .msg small { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 2px; font-weight: 600; }
   .you { align-self: flex-end; background: var(--you); border-bottom-right-radius: 4px; }
   .bot { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 4px; }
   .system { align-self: center; background: transparent; color: var(--muted); font-size: 13px; font-style: italic; }
@@ -53,21 +55,110 @@
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,.5); } 100% { box-shadow: 0 0 0 22px rgba(220,38,38,0); } }
   .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
   button.small { background: var(--card); color: var(--text); border: 1px solid var(--border);
-                 border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+                 border-radius: 8px; padding: 7px 14px; font-size: 13.5px; cursor: pointer; transition: background .15s; }
+  button.small:hover:not(:disabled) { background: var(--bot); }
+  button.primary { background: var(--accent); color: #fff; border: none; font-weight: 600; }
+  button.primary:hover:not(:disabled) { opacity: 0.95; }
   label { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
   .hint { font-size: 13px; color: var(--muted); text-align: center; }
   .hidden { display: none !important; }
+
+  /* Evaluation Banner */
+  #reportBanner { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+                  padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+                  width: 100%; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+
+  /* Modal Styling */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex;
+                   align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+                   backdrop-filter: blur(2px); }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+           width: 100%; max-width: 840px; max-height: 90vh; display: flex; flex-direction: column;
+           box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); overflow: hidden; }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex;
+                  justify-content: space-between; align-items: center; background: var(--card-header); }
+  .modal-header h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .modal-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+  .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex;
+                  justify-content: flex-end; gap: 10px; background: var(--card-header); }
+
+  /* Report Sections */
+  .report-hero { display: grid; grid-template-columns: 140px 1fr; gap: 18px; background: var(--bot);
+                 padding: 16px; border-radius: 12px; align-items: center; }
+  .score-circle { display: flex; flex-direction: column; align-items: center; justify-content: center;
+                  background: var(--card); width: 120px; height: 120px; border-radius: 50%;
+                  border: 4px solid var(--accent); margin: auto; }
+  .score-num { font-size: 32px; font-weight: 800; line-height: 1; }
+  .score-label { font-size: 11px; text-transform: uppercase; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  .hero-meta { display: flex; flex-direction: column; gap: 6px; }
+  .hero-title { font-size: 18px; font-weight: 700; }
+  .hero-subtitle { color: var(--muted); font-size: 13px; }
+  .rec-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px;
+               font-weight: 700; text-transform: uppercase; width: fit-content; }
+  .rec-strong-hire { background: #dcfce7; color: #15803d; }
+  .rec-hire { background: #e0f2fe; color: #0369a1; }
+  .rec-leaning-hire { background: #fef3c7; color: #b45309; }
+  .rec-do-not-hire { background: #fee2e2; color: #b91c1c; }
+
+  /* Category Grid */
+  .category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .category-card { background: var(--bot); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .cat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .cat-title { font-size: 13.5px; font-weight: 600; }
+  .cat-score { font-size: 13px; font-weight: 700; }
+  .progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; }
+  .cat-feedback { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  /* Columns (Strengths & Weaknesses) */
+  .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 600px) { .two-cols { grid-template-columns: 1fr; } .report-hero { grid-template-columns: 1fr; text-align: center; } }
+  .box-card { border-radius: 10px; padding: 14px; border: 1px solid var(--border); }
+  .box-strengths { background: #f0fdf4; border-left: 4px solid var(--success); }
+  .box-weaknesses { background: #fffbeb; border-left: 4px solid var(--warning); }
+  .box-card h4 { margin: 0 0 8px 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .box-strengths h4 { color: #166534; }
+  .box-weaknesses h4 { color: #92400e; }
+  .box-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: #334155; }
+  .box-card li { margin-bottom: 4px; }
+
+  /* Evidence Accordions */
+  .evidence-section h4 { margin: 10px 0 8px 0; font-size: 15px; }
+  .evidence-item { background: var(--bot); border: 1px solid var(--border); border-radius: 8px;
+                   padding: 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .ev-q { font-weight: 600; font-size: 13.5px; color: var(--text); }
+  .ev-a { font-size: 13px; color: var(--muted); font-style: italic; background: var(--card); padding: 8px 10px; border-radius: 6px; }
+  .ev-assessment { font-size: 13px; line-height: 1.4; }
+  .ev-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--muted); }
+
+  /* Recruiter Recommendations */
+  .recruiter-box { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px; }
+  .recruiter-box h4 { margin: 0 0 8px 0; color: #1e40af; font-size: 14px; font-weight: 700; }
+  .recruiter-box ul { margin: 0; padding-left: 18px; font-size: 13px; color: #1e3a8a; }
+  .recruiter-box li { margin-bottom: 4px; }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>Voice Agent <span id="modeBadge" class="badge">Loading</span></h1>
-    <div class="conn"><span id="dot" class="dot"></span><span id="connText">Checking server...</span></div>
+    <div class="header-actions">
+      <button class="small" id="openReportsBtn">📊 Recruiter Reports</button>
+      <div class="conn"><span id="dot" class="dot"></span><span id="connText">Checking...</span></div>
+    </div>
   </header>
 
   <div id="chat"><div class="empty" id="empty">Connecting to backend...</div></div>
   <div id="status"></div>
+
+  <!-- Evaluation Ready Notification Banner -->
+  <div id="reportBanner" class="hidden">
+    <div>
+      <strong>Interview Concluded!</strong>
+      <div style="font-size: 12.5px; color: var(--muted);">Evaluation report generated with scores & recommendations.</div>
+    </div>
+    <button class="small primary" id="viewCurrentReportBtn">📄 View Report</button>
+  </div>
 
   <div class="controls">
     <button id="mainBtn" disabled aria-label="Voice Action">🎤</button>
@@ -89,12 +180,51 @@
   </div>
 </main>
 
+<!-- ===================================================================== -->
+<!-- INTERVIEW EVALUATION REPORT MODAL -->
+<!-- ===================================================================== -->
+<div id="reportModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Interview Evaluation Report</h2>
+      <button class="small" id="closeModalBtn">✕ Close</button>
+    </div>
+
+    <div class="modal-body" id="modalContent">
+      <div style="text-align: center; color: var(--muted); padding: 40px;">Loading evaluation report...</div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="small" onclick="window.print()">🖨️ Print / Save PDF</button>
+      <button class="small primary" id="closeModalFooterBtn">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- REPUTATION / PAST REPORTS DRAWER MODAL -->
+<!-- ===================================================================== -->
+<div id="reportsListModal" class="modal-overlay hidden">
+  <div class="modal" style="max-width: 600px;">
+    <div class="modal-header">
+      <h2>Recruiter Evaluation Reports</h2>
+      <button class="small" id="closeReportsListBtn">✕</button>
+    </div>
+    <div class="modal-body" id="reportsListContent">
+      <div style="text-align: center; color: var(--muted); padding: 30px;">Loading reports...</div>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = (id) => document.getElementById(id);
 const mainBtn = $("mainBtn"), chat = $("chat"), statusEl = $("status");
 const dot = $("dot"), connText = $("connText"), modeBadge = $("modeBadge");
+const reportBanner = $("reportBanner"), reportModal = $("reportModal");
 
 let currentMode = "basic";
+let currentRoomName = null;
+let activeTranscript = []; // Session transcript capture
 
 function setStatus(text, isError = false) {
   statusEl.textContent = text || "";
@@ -113,6 +243,14 @@ function addMessage(who, text) {
   div.appendChild(document.createTextNode(text));
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
+
+  // Track transcript turn for evaluation
+  if (who === "you" || who === "bot") {
+    activeTranscript.push({
+      role: who === "you" ? "user" : "assistant",
+      content: text
+    });
+  }
 }
 
 // =====================================================================
@@ -137,7 +275,7 @@ async function initMode() {
 }
 
 // =====================================================================
-// BASIC AGENT MODE (WebSocket + Push-to-Talk)
+// BASIC AGENT MODE
 // =====================================================================
 let ws = null, recorder = null, stream = null, chunks = [], busy = false;
 
@@ -160,6 +298,8 @@ function setupBasicMode() {
   $("clearChat").onclick = () => {
     window.speechSynthesis.cancel();
     chat.innerHTML = '<div class="empty" id="empty">Click the microphone, speak, then click again to send.</div>';
+    activeTranscript = [];
+    reportBanner.classList.add("hidden");
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "reset" }));
   };
 }
@@ -235,7 +375,7 @@ function speakReply(text) {
 }
 
 // =====================================================================
-// LIVEKIT AGENT MODE (Realtime WebRTC Audio Call)
+// LIVEKIT AGENT MODE
 // =====================================================================
 let livekitRoom = null;
 let isCallActive = false;
@@ -245,7 +385,7 @@ function setupLiveKitMode(meta) {
   modeBadge.textContent = "LiveKit Realtime";
   $("livekitControls").classList.remove("hidden");
   $("basicControls").classList.add("hidden");
-  $("empty").textContent = `Ready! Click the Call button to start your interview with ${meta.agent_name || "the AI Interviewer"}.`;
+  $("empty").textContent = `Ready! Click 📞 to start your interview with ${meta.agent_name || "the AI Interviewer"}.`;
   
   dot.classList.add("on");
   connText.textContent = "LiveKit Ready";
@@ -254,11 +394,8 @@ function setupLiveKitMode(meta) {
   mainBtn.title = "Start Interview Call";
 
   mainBtn.onclick = () => {
-    if (isCallActive) {
-      disconnectLiveKit();
-    } else {
-      connectLiveKit();
-    }
+    if (isCallActive) disconnectLiveKit();
+    else connectLiveKit();
   };
 
   $("muteMicBtn").onclick = toggleMic;
@@ -271,8 +408,10 @@ async function connectLiveKit() {
     return;
   }
 
-  setStatus("Requesting LiveKit session token...");
+  setStatus("Requesting LiveKit session token & dispatching agent...");
   mainBtn.disabled = true;
+  reportBanner.classList.add("hidden");
+  activeTranscript = [];
 
   try {
     const res = await fetch("/api/livekit/token");
@@ -281,19 +420,15 @@ async function connectLiveKit() {
       throw new Error(err.detail || "Failed to generate token");
     }
     const { token, url, room } = await res.json();
+    currentRoomName = room;
 
     setStatus("Connecting WebRTC audio...");
     livekitRoom = new LivekitClient.Room({
       adaptiveStream: true,
       dynacast: true,
-      audioCaptureDefaults: {
-        autoGainControl: true,
-        echoCancellation: true,
-        noiseSuppression: true,
-      },
+      audioCaptureDefaults: { autoGainControl: true, echoCancellation: true, noiseSuppression: true },
     });
 
-    // Handle incoming audio from the AI Interviewer
     livekitRoom.on(LivekitClient.RoomEvent.TrackSubscribed, (track, publication, participant) => {
       if (track.kind === LivekitClient.Track.Kind.Audio) {
         const audioEl = track.attach();
@@ -313,11 +448,7 @@ async function connectLiveKit() {
     livekitRoom.on(LivekitClient.RoomEvent.ActiveSpeakersChanged, (speakers) => {
       if (speakers && speakers.length > 0) {
         const isAgent = speakers.some(s => s.identity !== livekitRoom.localParticipant.identity);
-        if (isAgent) {
-          setStatus("Interviewer is speaking...");
-        } else {
-          setStatus("Listening to you...");
-        }
+        setStatus(isAgent ? "Interviewer is speaking..." : "Listening to you...");
       }
     });
 
@@ -329,10 +460,7 @@ async function connectLiveKit() {
       onLiveKitDisconnected();
     });
 
-    // Connect to LiveKit Room
     await livekitRoom.connect(url, token);
-    
-    // Enable microphone
     await livekitRoom.localParticipant.setMicrophoneEnabled(true);
 
     isCallActive = true;
@@ -344,7 +472,7 @@ async function connectLiveKit() {
     $("muteMicBtn").disabled = false;
     $("endCallBtn").disabled = false;
 
-    addMessage("system", `Connected to room: ${room}. AI Interviewer is joining...`);
+    addMessage("system", `Connected to room: ${room}. AI Interviewer is ready.`);
     setStatus("Connected! Speak into your microphone.");
 
   } catch (err) {
@@ -364,9 +492,7 @@ async function toggleMic() {
 }
 
 function disconnectLiveKit() {
-  if (livekitRoom) {
-    livekitRoom.disconnect();
-  }
+  if (livekitRoom) livekitRoom.disconnect();
   onLiveKitDisconnected();
 }
 
@@ -383,8 +509,196 @@ function onLiveKitDisconnected() {
   $("endCallBtn").disabled = true;
 
   addMessage("system", "Interview session ended.");
-  setStatus("Call ended. Click 📞 to start again.");
+  setStatus("Call ended. Generating report...");
+
+  // Reveal evaluation report banner & trigger check
+  reportBanner.classList.remove("hidden");
+  checkAndDisplayReport(currentRoomName);
 }
+
+// =====================================================================
+// RECRUITER REPORT GENERATION & DISPLAY
+// =====================================================================
+async function checkAndDisplayReport(sessionId) {
+  if (!sessionId) return;
+  // If no backend report exists yet, we can trigger evaluation
+  try {
+    let res = await fetch(`/api/reports/${sessionId}`);
+    if (!res.ok && activeTranscript.length > 0) {
+      // Trigger on-demand evaluation
+      res = await fetch("/api/reports/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          candidate_name: "Candidate",
+          job_role: "Assessed Role",
+          transcript: activeTranscript
+        })
+      });
+    }
+    if (res.ok) {
+      setStatus("Evaluation report ready.");
+    }
+  } catch (e) {
+    console.warn("Report poll:", e);
+  }
+}
+
+$("viewCurrentReportBtn").onclick = () => {
+  if (currentRoomName) openReportModal(currentRoomName);
+};
+
+async function openReportModal(sessionId) {
+  reportModal.classList.remove("hidden");
+  $("modalContent").innerHTML = `<div style="text-align:center; padding: 40px; color: var(--muted);">Generating and loading evaluation report...</div>`;
+
+  try {
+    let res = await fetch(`/api/reports/${sessionId}`);
+    if (!res.ok && activeTranscript.length > 0) {
+      res = await fetch("/api/reports/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          candidate_name: "Candidate",
+          job_role: "Software Engineering / Technical Role",
+          transcript: activeTranscript
+        })
+      });
+    }
+
+    if (!res.ok) throw new Error("Report not yet generated or available.");
+    const report = await res.json();
+    renderReport(report);
+  } catch (err) {
+    $("modalContent").innerHTML = `
+      <div style="text-align: center; padding: 30px;">
+        <p style="color: var(--rec); font-weight: 600;">Could not load report (${err.message})</p>
+        <button class="small" onclick="openReportModal('${sessionId}')">Retry</button>
+      </div>`;
+  }
+}
+
+function renderReport(r) {
+  const recClass = r.recommendation.toLowerCase().replace(/\s+/g, '-');
+  
+  const categoriesHtml = (r.category_scores || []).map(cat => `
+    <div class="category-card">
+      <div class="cat-header">
+        <span class="cat-title">${cat.name}</span>
+        <span class="cat-score">${cat.score}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: ${cat.score}%;"></div>
+      </div>
+      <div class="cat-feedback">${cat.feedback}</div>
+    </div>
+  `).join("");
+
+  const strengthsHtml = (r.strengths || []).map(s => `<li>${s}</li>`).join("");
+  const weaknessesHtml = (r.weaknesses || []).map(w => `<li>${w}</li>`).join("");
+  const recsHtml = (r.recruiter_recommendations || []).map(rec => `<li>${rec}</li>`).join("");
+
+  const evidenceHtml = (r.evidence || []).map((ev, idx) => `
+    <div class="evidence-item">
+      <div class="ev-meta">
+        <span>Question ${idx + 1}</span>
+        <span style="color: var(--accent); font-weight: 700;">Score: ${ev.score}%</span>
+      </div>
+      <div class="ev-q">Q: ${ev.question}</div>
+      <div class="ev-a">Candidate: "${ev.candidate_answer}"</div>
+      <div class="ev-assessment"><strong>Assessor Notes:</strong> ${ev.assessment}</div>
+      ${ev.observed_strengths && ev.observed_strengths.length ? `<div style="font-size: 12px; color: var(--success);">✓ Strengths: ${ev.observed_strengths.join(", ")}</div>` : ''}
+      ${ev.observed_weaknesses && ev.observed_weaknesses.length ? `<div style="font-size: 12px; color: var(--warning);">⚠ Gaps: ${ev.observed_weaknesses.join(", ")}</div>` : ''}
+    </div>
+  `).join("");
+
+  $("modalContent").innerHTML = `
+    <!-- Hero / Summary Banner -->
+    <div class="report-hero">
+      <div class="score-circle">
+        <div class="score-num">${r.overall_score}</div>
+        <div class="score-label">Overall / 100</div>
+      </div>
+      <div class="hero-meta">
+        <div class="hero-title">${r.candidate_name} &bull; ${r.job_role}</div>
+        <div class="hero-subtitle">Date: ${r.interview_date} | Session: ${r.session_id}</div>
+        <div style="margin-top: 6px;">
+          <span class="rec-badge rec-${recClass}">${r.recommendation}</span>
+        </div>
+        <p style="margin: 8px 0 0 0; font-size: 13.5px; line-height: 1.45;">${r.executive_summary}</p>
+      </div>
+    </div>
+
+    <!-- Competency Breakdown -->
+    <div>
+      <h4 style="margin: 0 0 10px 0; font-size: 15px;">Competency Evaluation Scores</h4>
+      <div class="category-grid">
+        ${categoriesHtml || '<div style="color:var(--muted);">No category metrics available.</div>'}
+      </div>
+    </div>
+
+    <!-- Strengths & Weaknesses -->
+    <div class="two-cols">
+      <div class="box-card box-strengths">
+        <h4>✓ Key Strengths</h4>
+        <ul>${strengthsHtml || '<li>Good engagement demonstrated throughout discussion.</li>'}</ul>
+      </div>
+      <div class="box-card box-weaknesses">
+        <h4>⚠ Areas for Development / Gaps</h4>
+        <ul>${weaknessesHtml || '<li>Provide deeper architectural and quantitative details.</li>'}</ul>
+      </div>
+    </div>
+
+    <!-- Concrete Evidence & Q&A Breakdown -->
+    <div class="evidence-section">
+      <h4>Interview Evidence & Q&A Analysis</h4>
+      <div>${evidenceHtml || '<div style="color:var(--muted); font-size: 13px;">No direct Q&A turns captured in this session.</div>'}</div>
+    </div>
+
+    <!-- Recruiter Guidance -->
+    <div class="recruiter-box">
+      <h4>📋 Actionable Recruiter Recommendations</h4>
+      <ul>${recsHtml || '<li>Conduct technical deep-dive on system design in subsequent stage.</li>'}</ul>
+    </div>
+  `;
+}
+
+$("closeModalBtn").onclick = () => reportModal.classList.add("hidden");
+$("closeModalFooterBtn").onclick = () => reportModal.classList.add("hidden");
+
+// =====================================================================
+// ALL REPORTS LIST
+// =====================================================================
+$("openReportsBtn").onclick = async () => {
+  $("reportsListModal").classList.remove("hidden");
+  $("reportsListContent").innerHTML = `<div style="text-align: center; padding: 30px; color: var(--muted);">Fetching reports...</div>`;
+  
+  try {
+    const res = await fetch("/api/reports");
+    const reports = await res.json();
+    
+    if (!reports || reports.length === 0) {
+      $("reportsListContent").innerHTML = `<div style="text-align: center; padding: 30px; color: var(--muted);">No interview reports found yet. Conduct an interview session to generate reports.</div>`;
+      return;
+    }
+
+    $("reportsListContent").innerHTML = reports.map(r => `
+      <div style="background: var(--bot); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-weight: 700; font-size: 14px;">${r.candidate_name} - ${r.job_role}</div>
+          <div style="font-size: 12px; color: var(--muted);">${r.interview_date} &bull; Score: <strong>${r.overall_score}%</strong> &bull; <span style="font-weight: 600;">${r.recommendation}</span></div>
+        </div>
+        <button class="small primary" onclick="openReportModal('${r.session_id}'); $('reportsListModal').classList.add('hidden');">View Report</button>
+      </div>
+    `).join("");
+  } catch (e) {
+    $("reportsListContent").innerHTML = `<div style="color: var(--rec); padding: 20px;">Failed to load reports (${e.message})</div>`;
+  }
+};
+
+$("closeReportsListBtn").onclick = () => $("reportsListModal").classList.add("hidden");
 
 // Start discovery
 initMode();

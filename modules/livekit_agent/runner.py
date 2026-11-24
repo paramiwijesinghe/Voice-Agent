@@ -16,6 +16,8 @@ async def entrypoint(ctx: Any):
     """Top-level entrypoint function (must be picklable for multiprocessing)."""
     from livekit.agents import AgentSession, inference, room_io
     from livekit.plugins import ai_coustics
+    from domain.models.evaluation import TranscriptTurn
+    from modules.evaluation import evaluation_service, report_repository
 
     logger.info("New LiveKit RTC session initiated: %s", ctx.room.name)
 
@@ -26,17 +28,68 @@ async def entrypoint(ctx: Any):
         ),
     )
 
-    await session.start(
-        agent=DefaultAgent(),
-        room=ctx.room,
-        room_options=room_io.RoomOptions(
-            audio_input=room_io.AudioInputOptions(
-                noise_cancellation=ai_coustics.audio_enhancement(
-                    model=ai_coustics.EnhancerModel.QUAIL_VF_S,
+    transcript_turns = []
+
+    # Listen to committed user and agent speech events if supported by session
+    try:
+        @session.on("user_speech_committed")
+        def on_user_speech(msg: Any):
+            text = getattr(msg, "content", str(msg))
+            if text and text.strip():
+                transcript_turns.append(TranscriptTurn(role="user", content=text.strip()))
+
+        @session.on("agent_speech_committed")
+        def on_agent_speech(msg: Any):
+            text = getattr(msg, "content", str(msg))
+            if text and text.strip():
+                transcript_turns.append(TranscriptTurn(role="assistant", content=text.strip()))
+    except Exception as exc:
+        logger.debug("Could not attach speech event listeners: %s", exc)
+
+    agent = DefaultAgent()
+
+    try:
+        await session.start(
+            agent=agent,
+            room=ctx.room,
+            room_options=room_io.RoomOptions(
+                audio_input=room_io.AudioInputOptions(
+                    noise_cancellation=ai_coustics.audio_enhancement(
+                        model=ai_coustics.EnhancerModel.QUAIL_VF_S,
+                    ),
                 ),
             ),
-        ),
-    )
+        )
+    finally:
+        # Check if agent or session has conversation items
+        try:
+            conv = getattr(session, "conversation", None)
+            if conv and hasattr(conv, "item_list"):
+                for item in conv.item_list:
+                    role = getattr(item, "role", "assistant")
+                    text = getattr(item, "content", "")
+                    if text and text.strip():
+                        transcript_turns.append(TranscriptTurn(role=role, content=str(text).strip()))
+        except Exception:
+            pass
+
+        # Trigger evaluation report generation for the recruiter
+        try:
+            logger.info("Evaluating interview for room '%s' (%d turns captured)...", ctx.room.name, len(transcript_turns))
+            report = await evaluation_service.evaluate_interview(
+                transcript=transcript_turns,
+                session_id=ctx.room.name,
+                candidate_name="Candidate",
+            )
+            report_repository.save(report)
+            logger.info(
+                "Interview Evaluation Report ready for room '%s' - Score: %d | Recommendation: %s",
+                ctx.room.name,
+                report.overall_score,
+                report.recommendation,
+            )
+        except Exception as eval_exc:
+            logger.error("Failed to generate evaluation report for room '%s': %s", ctx.room.name, eval_exc)
 
 
 def create_agent_server():

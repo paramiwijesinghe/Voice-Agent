@@ -51,6 +51,52 @@ if FastAPI is not None:
         }
 
 
+    @app.get("/api/reports")
+    async def list_reports():
+        """List all generated interview evaluation reports."""
+        from modules.evaluation import report_repository
+        return [r.model_dump() for r in report_repository.list_all()]
+
+
+    @app.get("/api/reports/{session_id}")
+    async def get_report(session_id: str):
+        """Retrieve evaluation report by session ID."""
+        from modules.evaluation import report_repository
+        report = report_repository.get_by_session_id(session_id) or report_repository.get_by_id(session_id)
+        if not report:
+            raise HTTPException(status_code=404, detail="Interview evaluation report not found.")
+        return report.model_dump()
+
+
+    @app.post("/api/reports/evaluate")
+    async def evaluate_session(payload: dict):
+        """Evaluate an interview transcript and save the report."""
+        from domain.models.evaluation import TranscriptTurn
+        from modules.evaluation import evaluation_service, report_repository
+
+        session_id = payload.get("session_id") or f"manual-{uuid.uuid4().hex[:8]}"
+        candidate_name = payload.get("candidate_name") or "Candidate"
+        job_role = payload.get("job_role") or "General Interview"
+        raw_turns = payload.get("transcript") or []
+
+        turns = [
+            TranscriptTurn(
+                role=t.get("role", "user"),
+                content=t.get("content", ""),
+            )
+            for t in raw_turns
+        ]
+
+        report = await evaluation_service.evaluate_interview(
+            transcript=turns,
+            session_id=session_id,
+            candidate_name=candidate_name,
+            job_role=job_role,
+        )
+        report_repository.save(report)
+        return report.model_dump()
+
+
     @app.get("/api/livekit/token")
     async def get_token(
         room: str = Query(None, description="Room name"),

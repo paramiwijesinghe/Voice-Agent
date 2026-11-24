@@ -30,6 +30,8 @@ class AppConfig:
         # Directories
         self.BASE_DIR = BASE_DIR
         self.RECORDINGS_DIR = BASE_DIR / "recordings"
+        self.REPORTS_DIR = BASE_DIR / "reports"
+        self.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
         # Web Server Settings
         self.SERVER_HOST = os.getenv("SERVER_HOST", "0.0.0.0")

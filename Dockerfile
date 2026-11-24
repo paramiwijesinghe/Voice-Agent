@@ -18,7 +18,7 @@ RUN pip install --upgrade pip \
 
 COPY . .
 
-RUN mkdir -p /app/recordings
+RUN mkdir -p /app/recordings /app/reports
 
 # Expose web server port (used when AGENT_MODE=basic)
 EXPOSE 8000

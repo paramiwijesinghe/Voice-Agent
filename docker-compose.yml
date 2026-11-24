@@ -13,6 +13,7 @@ services:
       - "8000:8000"
     volumes:
       - ./recordings:/app/recordings
+      - ./reports:/app/reports
       # Caches downloaded Whisper/HuggingFace models across container rebuilds
       - whisper_cache:/root/.cache/huggingface
     restart: unless-stopped

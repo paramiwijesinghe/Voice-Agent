@@ -1,0 +1,19 @@
+{
+  "id": "df954049-4e27-489f-9c44-0fd0827a9702",
+  "session_id": "interview-cf3f1ca6",
+  "candidate_name": "Candidate",
+  "job_role": "Candidate Interview",
+  "interview_date": "2026-11-24 08:42:14 UTC",
+  "overall_score": 0,
+  "recommendation": "Do Not Hire",
+  "executive_summary": "Session concluded without candidate verbal responses.",
+  "category_scores": [],
+  "evidence": [],
+  "strengths": [],
+  "weaknesses": [
+    "No answers recorded during the session."
+  ],
+  "recruiter_recommendations": [
+    "Reschedule the interview session if technical difficulties occurred."
+  ]
+}

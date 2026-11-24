@@ -18,21 +18,28 @@ voice-agent/
 │   └── logging.py               # Structured production logging
 ├── domain/                      # Enterprise business logic & abstractions
 │   ├── interfaces/
-│   │   └── agent_runner.py      # Abstract BaseAgentRunner interface
+│   │   ├── agent_runner.py      # Abstract BaseAgentRunner interface
+│   │   └── evaluation.py        # Abstract EvaluationService & Repository interfaces
 │   └── models/
-│       └── conversation.py      # Domain models (Message, AgentState)
-├── modules/                     # Isolated agent implementations
+│       ├── conversation.py      # Domain models (Message, AgentState)
+│       └── evaluation.py        # InterviewEvaluationReport, ScoreCategory, Evidence
+├── modules/                     # Isolated implementations
 │   ├── basic_agent/             # Module: Push-to-Talk Voice Agent
 │   │   ├── runner.py            # BasicAgentRunner (runs uvicorn FastAPI server)
 │   │   ├── server.py            # FastAPI WebSocket server & endpoints
 │   │   ├── terminal_app.py      # Terminal mode voice assistant
 │   │   └── services/            # Services: Whisper STT, OpenAI LLM, pyttsx3 TTS
-│   └── livekit_agent/           # Module: LiveKit WebRTC Voice Agent
-│       ├── prompts.py           # Comprehensive AI Interviewer instructions & stages
-│       ├── agent.py             # DefaultAgent (AgentSession, EndCallTool, greetings)
-│       └── runner.py            # LiveKitAgentRunner (AgentServer, inference, audio filters)
+│   ├── livekit_agent/           # Module: LiveKit WebRTC Voice Agent
+│   │   ├── prompts.py           # Comprehensive AI Interviewer instructions & stages
+│   │   ├── agent.py             # DefaultAgent (AgentSession, EndCallTool, greetings)
+│   │   ├── web_server.py        # LiveKit Web server (token & reports API)
+│   │   └── runner.py            # LiveKitAgentRunner (AgentServer, inference, evaluation trigger)
+│   └── evaluation/              # Module: Candidate Answer Evaluation
+│       ├── service.py           # LangChain & OpenAI assessment engine
+│       └── repository.py        # JSON report storage and retrieval
+├── reports/                     # Persistent storage for recruiter evaluation reports
 ├── static/
-│   └── index.html               # Web UI for the Basic Agent
+│   └── index.html               # Web UI (push-to-talk, WebRTC call, & Recruiter Report Modal)
 ├── main.py                      # Unified application entry point
 ├── Dockerfile                   # Multi-mode production Dockerfile
 ├── docker-compose.yml           # Docker Compose definition with caching
@@ -57,7 +64,24 @@ voice-agent/
   - End-to-end low-latency conversational audio streaming
   - AI-coustics noise cancellation (`ai_coustics.audio_enhancement`)
   - EndCallTool integration
-  - EndCallTool integration
+  - Automatic Interview Evaluation Report generation on call completion
+
+---
+
+## Candidate Evaluation & Recruiter Reports
+
+When an interview concludes, the **Interview Evaluation Service** (built with LangChain & OpenAI) evaluates the transcript against role requirements:
+
+- **Scores**: Overall score (0-100) and weighted competency scores:
+  - Role-Specific Technical Knowledge
+  - Problem-Solving & Critical Thinking
+  - Scenario-Based & Practical Application
+  - Communication & Professional Demeanor
+- **Evidence**: Detailed breakdown of every interview question, candidate response, assessor notes, and individual question score.
+- **Strengths**: Bulleted analysis of key candidate competencies observed.
+- **Weaknesses**: Identified gaps and areas for development.
+- **Recommendations for the Recruiter**: Actionable guidance including hiring recommendation (`Strong Hire`, `Hire`, `Leaning Hire`, `Do Not Hire`), executive summary, and suggested round-2 focus areas.
+- **Recruiter UI**: Accessible directly via the **"📊 Recruiter Reports"** button or **"📄 View Report"** prompt on `http://localhost:8000`. Reports can also be exported or printed.
 
 ---
 
