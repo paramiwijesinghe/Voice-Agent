@@ -5,5 +5,16 @@ __pycache__/
 .git/
 .gitignore
 recordings/
+reports/
 Dockerfile
 docker-compose.yml
+
+.env.*
+!.env.example
+
+*.pyc
+.venv
+venv
+
+*.pem
+*.key

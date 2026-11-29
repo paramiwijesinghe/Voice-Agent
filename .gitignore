@@ -1,4 +1,25 @@
+# Environment variables
 .env
-.venv/
+.env.*
+!.env.example
+
+# Python
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Reports and generated data
+reports/
 recordings/
+
+# Logs
+*.log
+
+# Secrets and private keys
+*.pem
+*.key
+
+# Local IDE settings
+.vscode/
+.idea/
