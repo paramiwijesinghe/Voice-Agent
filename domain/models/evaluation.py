@@ -36,6 +36,7 @@ class InterviewEvaluationReport(BaseModel):
     session_id: str = Field(..., description="Associated interview room or session ID")
     candidate_name: str = Field(default="Candidate", description="Name of the candidate")
     job_role: str = Field(default="General Interview", description="Job position or category assessed")
+    job_description: Optional[str] = Field(default=None, description="Target Job Description evaluated against")
     interview_date: str = Field(default_factory=lambda: datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"))
     
     # Core Evaluation Metrics

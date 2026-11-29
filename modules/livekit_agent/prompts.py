@@ -162,3 +162,51 @@ GREETING_INSTRUCTIONS = """Greet the user and offer your assistance."""
 
 END_CALL_INSTRUCTIONS = """Thank the user for their time and say goodbye."""
 
+
+def build_interviewer_instructions(
+    job_title: str = None,
+    job_description: str = None,
+    candidate_name: str = None,
+) -> str:
+    """Build dynamic interview instructions customized to the specific Job Description."""
+    if not job_title and not job_description:
+        return INTERVIEWER_INSTRUCTIONS
+
+    target_title = job_title or "Target Position"
+    target_candidate = candidate_name or "Candidate"
+
+    jd_context = f"""# ACTIVE INTERVIEW TARGET: JOB DESCRIPTION & ROLE PROFILE
+
+- Target Role: {target_title}
+- Candidate Name: {target_candidate}
+
+## Specific Job Description, Responsibilities & Required Competencies:
+{job_description or "Assess standard core capabilities and industry competencies for this role."}
+
+---
+
+# MANDATORY INSTRUCTIONS FOR THIS JOB DESCRIPTION:
+1. You ALREADY KNOW the position being interviewed for is "{target_title}". Do NOT ask the candidate which role they are applying for. Introduce yourself as the interviewer for the "{target_title}" position.
+2. Address the candidate naturally (their name is {target_candidate}).
+3. Ask questions specifically crafted to evaluate the core skills, required technical stack, daily responsibilities, and scenarios outlined in the Job Description above.
+4. Test practical decision-making and problem-solving through realistic situations they will face on the job according to the JD.
+5. Your primary evaluation goal: Determine whether this candidate is the MOST SUITABLE fit for this specific position.
+6. Progress from foundational questions related to the JD to advanced, scenario-based dilemmas that directly mirror the challenges described in the JD.
+
+---
+"""
+    return f"{jd_context}\n{INTERVIEWER_INSTRUCTIONS}"
+
+
+def build_greeting_instructions(
+    job_title: str = None, candidate_name: str = None
+) -> str:
+    """Generate dynamic greeting instruction for on_enter."""
+    name_str = f"candidate '{candidate_name}'" if candidate_name else "the candidate"
+    title_str = f"the '{job_title}' role" if job_title else "the position"
+    return (
+        f"Greet {name_str} warmly and professionally. Introduce yourself as their AI Interviewer "
+        f"for {title_str}. Ask how they are doing and confirm if they are ready to begin the interview."
+    )
+
+

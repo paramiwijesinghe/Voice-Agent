@@ -96,11 +96,14 @@ if FastAPI is not None:
             for t in raw_turns
         ]
 
+        job_description = payload.get("job_description")
+
         report = await evaluation_service.evaluate_interview(
             transcript=turns,
             session_id=session_id,
             candidate_name=candidate_name,
             job_role=job_role,
+            job_description=job_description,
         )
         report_repository.save(report)
         return report.model_dump()

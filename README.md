@@ -64,7 +64,25 @@ voice-agent/
   - End-to-end low-latency conversational audio streaming
   - AI-coustics noise cancellation (`ai_coustics.audio_enhancement`)
   - EndCallTool integration
+  - Pre-Interview Job Description (JD) configuration & template selection
   - Automatic Interview Evaluation Report generation on call completion
+
+---
+
+## Job Description (JD) Driven Interviews
+
+Before launching an interview session on `http://localhost:8000`, the recruiter or hiring manager can specify:
+
+1. **Target Position / Job Title** (e.g. `Senior Python & AI Engineer`)
+2. **Full Job Description & Requirements** (responsibilities, required tech stack, scenario challenges)
+3. **Candidate Name**
+4. **Quick Presets**: Select from pre-configured industry templates (Python AI, Full Stack React/Node, Cloud DevOps/SRE, Technical Product Manager) or enter any custom JD.
+
+### How the Agent Uses the JD:
+- **Tailored Greeting**: Greets the candidate and introduces itself as interviewing for the specific position.
+- **Role-Specific Questioning**: Dynamically focuses questions on the core technologies, scenarios, and responsibilities outlined in the JD.
+- **Scenario Dilemmas**: Generates realistic workplace challenges matching the actual job description.
+- **Suitability Assessment**: The post-interview evaluation report directly scores and assesses how well the candidate meets the specific JD requirements.
 
 ---
 

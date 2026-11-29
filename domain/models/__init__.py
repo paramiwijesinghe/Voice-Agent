@@ -7,6 +7,7 @@ from domain.models.evaluation import (
     EvaluationEvidence,
     InterviewEvaluationReport,
 )
+from domain.models.job import JobSetupRequest, JobTemplate
 
 __all__ = [
     "Message",
@@ -15,4 +16,6 @@ __all__ = [
     "ScoreCategory",
     "EvaluationEvidence",
     "InterviewEvaluationReport",
+    "JobSetupRequest",
+    "JobTemplate",
 ]

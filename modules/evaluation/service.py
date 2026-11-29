@@ -111,6 +111,7 @@ class InterviewEvaluationService(BaseEvaluationService):
         session_id: str,
         job_role: Optional[str] = None,
         candidate_name: Optional[str] = None,
+        job_description: Optional[str] = None,
     ) -> InterviewEvaluationReport:
         """Run LLM assessment on transcript and return InterviewEvaluationReport."""
         target_role = job_role or "Candidate Interview"
@@ -121,6 +122,7 @@ class InterviewEvaluationService(BaseEvaluationService):
         if not filtered_turns:
             logger.info("Empty transcript provided for session %s. Returning baseline report.", session_id)
             return self._create_empty_report(session_id, target_candidate, target_role)
+            return self._create_empty_report(session_id, target_candidate, target_role, job_description)
 
         formatted_dialogue = "\n".join(
             f"{turn.role.upper()}: {turn.content.strip()}" for turn in filtered_turns
@@ -130,9 +132,22 @@ class InterviewEvaluationService(BaseEvaluationService):
             f"Candidate: {target_candidate}\n"
             f"Assessed Role / Domain: {target_role}\n\n"
             f"--- Interview Transcript ---\n"
+            f"Target Position / Domain: {target_role}\n"
+        )
+        if job_description:
+            user_content += (
+                f"\n--- TARGET JOB DESCRIPTION & REQUIRED CRITERIA ---\n"
+                f"{job_description.strip()}\n"
+                f"---------------------------------------------------\n"
+            )
+        user_content += (
+            f"\n--- Interview Transcript ---\n"
             f"{formatted_dialogue}\n"
             f"--- End of Transcript ---\n\n"
             f"Please evaluate the candidate's answers and generate the structured JSON report."
+            f"Evaluate candidate answers specifically against the requirements in the Job Description above. "
+            f"Assess their domain depth, problem-solving, and practical readiness. "
+            f"Extract concrete evidence, identify key strengths, gaps, and provide actionable recommendations for the recruiter."
         )
 
         # Attempt LangChain evaluation first
@@ -163,6 +178,7 @@ class InterviewEvaluationService(BaseEvaluationService):
 
         return self._build_report_model(
             report_data, session_id, target_candidate, target_role
+            report_data, session_id, target_candidate, target_role, job_description
         )
 
     async def _fallback_openai_or_heuristic(
@@ -254,6 +270,11 @@ class InterviewEvaluationService(BaseEvaluationService):
 
     def _create_empty_report(
         self, session_id: str, candidate_name: str, job_role: str
+        self,
+        session_id: str,
+        candidate_name: str,
+        job_role: str,
+        job_description: Optional[str] = None,
     ) -> InterviewEvaluationReport:
         """Create an empty baseline report when no conversation was recorded."""
         return InterviewEvaluationReport(
@@ -261,6 +282,7 @@ class InterviewEvaluationService(BaseEvaluationService):
             session_id=session_id,
             candidate_name=candidate_name,
             job_role=job_role,
+            job_description=job_description,
             overall_score=0,
             recommendation="Do Not Hire",
             executive_summary="Session concluded without candidate verbal responses.",
@@ -273,6 +295,12 @@ class InterviewEvaluationService(BaseEvaluationService):
 
     def _build_report_model(
         self, data: dict, session_id: str, candidate_name: str, job_role: str
+        self,
+        data: dict,
+        session_id: str,
+        candidate_name: str,
+        job_role: str,
+        job_description: Optional[str] = None,
     ) -> InterviewEvaluationReport:
         """Convert parsed dictionary into validated InterviewEvaluationReport."""
         return InterviewEvaluationReport(
@@ -280,6 +308,7 @@ class InterviewEvaluationService(BaseEvaluationService):
             session_id=session_id,
             candidate_name=candidate_name,
             job_role=job_role,
+            job_description=job_description,
             overall_score=int(data.get("overall_score", 70)),
             recommendation=data.get("recommendation", "Hire"),
             executive_summary=data.get("executive_summary", "Evaluation complete."),

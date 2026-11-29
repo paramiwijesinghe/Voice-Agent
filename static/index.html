@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Voice Agent & Interview Evaluation</title>
+<title>AI Voice Agent & JD-Driven Interview System</title>
 <!-- LiveKit Client SDK for WebRTC testing -->
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <style>
@@ -24,28 +25,61 @@
   main { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 12px; }
   header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4px; }
   h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 8px; }
+         font: 14.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         min-height: 100vh; display: flex; justify-content: center; padding: 14px; }
+  main { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 10px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 2px; }
+  h1 { font-size: 19px; margin: 0; display: flex; align-items: center; gap: 8px; }
   .badge { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--accent); color: white; text-transform: uppercase; font-weight: 600; }
   .header-actions { display: flex; align-items: center; gap: 10px; }
   .conn { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; }
   .dot.on { background: var(--success); }
   
+  /* JD Configuration Card */
+  .jd-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+            padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); transition: border-color .15s; }
+  .jd-box:focus-within { border-color: var(--accent); }
+  .jd-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+  .jd-header-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14.5px; }
+  .role-pill { font-size: 11.5px; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
+  .jd-toggle { font-size: 12px; color: var(--muted); cursor: pointer; }
+  .jd-body { margin-top: 10px; display: flex; flex-direction: column; gap: 9px; }
+  .jd-row { display: flex; gap: 10px; }
+  @media (max-width: 600px) { .jd-row { flex-direction: column; } }
+  .jd-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 3px; display: block; }
+  .jd-input, .jd-textarea, .jd-select {
+    width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+    font-size: 13px; font-family: inherit; background: var(--bg); color: var(--text);
+  }
+  .jd-textarea { resize: vertical; line-height: 1.4; font-size: 12.5px; }
+  .jd-input:focus, .jd-textarea:focus, .jd-select:focus { outline: none; border-color: var(--accent); }
+
   #chat { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
           padding: 16px; min-height: 320px; max-height: 52vh; overflow-y: auto;
           display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+          padding: 14px; min-height: 260px; max-height: 44vh; overflow-y: auto;
+          display: flex; flex-direction: column; gap: 9px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
   .empty { color: var(--muted); text-align: center; margin: auto; }
   .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; font-size: 14.5px; }
   .msg small { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 2px; font-weight: 600; }
+  .msg { max-width: 85%; padding: 9px 13px; border-radius: 13px; white-space: pre-wrap; font-size: 14px; }
+  .msg small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 2px; font-weight: 600; }
   .you { align-self: flex-end; background: var(--you); border-bottom-right-radius: 4px; }
   .bot { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 4px; }
   .system { align-self: center; background: transparent; color: var(--muted); font-size: 13px; font-style: italic; }
   #status { min-height: 24px; text-align: center; color: var(--muted); font-size: 14px; }
+  .system { align-self: center; background: transparent; color: var(--muted); font-size: 12.5px; font-style: italic; }
+  #status { min-height: 22px; text-align: center; color: var(--muted); font-size: 13.5px; }
   #status.error { color: var(--rec); }
   .controls { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .controls { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   
   /* Primary Action Buttons */
   #mainBtn { width: 88px; height: 88px; border-radius: 50%; border: none; cursor: pointer;
              background: var(--accent); color: #fff; font-size: 34px; line-height: 1;
+  #mainBtn { width: 84px; height: 84px; border-radius: 50%; border: none; cursor: pointer;
+             background: var(--accent); color: #fff; font-size: 32px; line-height: 1;
              box-shadow: 0 4px 14px rgba(37,99,235,.35); transition: transform .1s, background-color .2s; }
   #mainBtn:hover:not(:disabled) { transform: scale(1.05); }
   #mainBtn:disabled { opacity: .5; cursor: not-allowed; }
@@ -56,37 +90,48 @@
   .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
   button.small { background: var(--card); color: var(--text); border: 1px solid var(--border);
                  border-radius: 8px; padding: 7px 14px; font-size: 13.5px; cursor: pointer; transition: background .15s; }
+                 border-radius: 8px; padding: 6px 13px; font-size: 13px; cursor: pointer; transition: background .15s; }
   button.small:hover:not(:disabled) { background: var(--bot); }
   button.primary { background: var(--accent); color: #fff; border: none; font-weight: 600; }
   button.primary:hover:not(:disabled) { opacity: 0.95; }
   label { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
   .hint { font-size: 13px; color: var(--muted); text-align: center; }
+  label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .hint { font-size: 12.5px; color: var(--muted); text-align: center; }
   .hidden { display: none !important; }
 
   /* Evaluation Banner */
   #reportBanner { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
                   padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+                  padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
                   width: 100%; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
 
   /* Modal Styling */
   .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex;
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex;
                    align-items: center; justify-content: center; z-index: 1000; padding: 16px;
                    backdrop-filter: blur(2px); }
   .modal { background: var(--card); border: 1px solid var(--border); border-radius: 16px;
            width: 100%; max-width: 840px; max-height: 90vh; display: flex; flex-direction: column;
            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); overflow: hidden; }
   .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex;
+  .modal-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex;
                   justify-content: space-between; align-items: center; background: var(--card-header); }
   .modal-header h2 { margin: 0; font-size: 18px; font-weight: 700; }
   .modal-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
   .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex;
+  .modal-header h2 { margin: 0; font-size: 17px; font-weight: 700; }
+  .modal-body { padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  .modal-footer { padding: 12px 18px; border-top: 1px solid var(--border); display: flex;
                   justify-content: flex-end; gap: 10px; background: var(--card-header); }
 
   /* Report Sections */
   .report-hero { display: grid; grid-template-columns: 140px 1fr; gap: 18px; background: var(--bot);
+  .report-hero { display: grid; grid-template-columns: 130px 1fr; gap: 16px; background: var(--bot);
                  padding: 16px; border-radius: 12px; align-items: center; }
   .score-circle { display: flex; flex-direction: column; align-items: center; justify-content: center;
                   background: var(--card); width: 120px; height: 120px; border-radius: 50%;
+                  background: var(--card); width: 110px; height: 110px; border-radius: 50%;
                   border: 4px solid var(--accent); margin: auto; }
   .score-num { font-size: 32px; font-weight: 800; line-height: 1; }
   .score-label { font-size: 11px; text-transform: uppercase; color: var(--muted); margin-top: 4px; font-weight: 600; }
@@ -94,11 +139,21 @@
   .hero-title { font-size: 18px; font-weight: 700; }
   .hero-subtitle { color: var(--muted); font-size: 13px; }
   .rec-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 13px;
+  .score-num { font-size: 30px; font-weight: 800; line-height: 1; }
+  .score-label { font-size: 10.5px; text-transform: uppercase; color: var(--muted); margin-top: 3px; font-weight: 600; }
+  .hero-meta { display: flex; flex-direction: column; gap: 5px; }
+  .hero-title { font-size: 17px; font-weight: 700; }
+  .hero-subtitle { color: var(--muted); font-size: 12.5px; }
+  .rec-badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 12px;
                font-weight: 700; text-transform: uppercase; width: fit-content; }
   .rec-strong-hire { background: #dcfce7; color: #15803d; }
   .rec-hire { background: #e0f2fe; color: #0369a1; }
   .rec-leaning-hire { background: #fef3c7; color: #b45309; }
   .rec-do-not-hire { background: #fee2e2; color: #b91c1c; }
+
+  /* JD Box in Report */
+  .report-jd-box { background: var(--bot); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; }
+  .report-jd-box summary { font-weight: 600; cursor: pointer; color: var(--accent); }
 
   /* Category Grid */
   .category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
@@ -107,35 +162,57 @@
   .cat-title { font-size: 13.5px; font-weight: 600; }
   .cat-score { font-size: 13px; font-weight: 700; }
   .progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+  .category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .category-card { background: var(--bot); border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px; }
+  .cat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .cat-title { font-size: 13px; font-weight: 600; }
+  .cat-score { font-size: 12.5px; font-weight: 700; }
+  .progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 5px; }
   .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; }
   .cat-feedback { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .cat-feedback { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 
   /* Columns (Strengths & Weaknesses) */
   .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 600px) { .two-cols { grid-template-columns: 1fr; } .report-hero { grid-template-columns: 1fr; text-align: center; } }
   .box-card { border-radius: 10px; padding: 14px; border: 1px solid var(--border); }
+  .box-card { border-radius: 9px; padding: 12px; border: 1px solid var(--border); }
   .box-strengths { background: #f0fdf4; border-left: 4px solid var(--success); }
   .box-weaknesses { background: #fffbeb; border-left: 4px solid var(--warning); }
   .box-card h4 { margin: 0 0 8px 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .box-card h4 { margin: 0 0 6px 0; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
   .box-strengths h4 { color: #166534; }
   .box-weaknesses h4 { color: #92400e; }
   .box-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: #334155; }
   .box-card li { margin-bottom: 4px; }
+  .box-card ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: #334155; }
+  .box-card li { margin-bottom: 3px; }
 
   /* Evidence Accordions */
   .evidence-section h4 { margin: 10px 0 8px 0; font-size: 15px; }
+  .evidence-section h4 { margin: 8px 0 6px 0; font-size: 14.5px; }
   .evidence-item { background: var(--bot); border: 1px solid var(--border); border-radius: 8px;
                    padding: 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
   .ev-q { font-weight: 600; font-size: 13.5px; color: var(--text); }
   .ev-a { font-size: 13px; color: var(--muted); font-style: italic; background: var(--card); padding: 8px 10px; border-radius: 6px; }
   .ev-assessment { font-size: 13px; line-height: 1.4; }
   .ev-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--muted); }
+                   padding: 11px; margin-bottom: 7px; display: flex; flex-direction: column; gap: 5px; }
+  .ev-q { font-weight: 600; font-size: 13px; color: var(--text); }
+  .ev-a { font-size: 12.5px; color: var(--muted); font-style: italic; background: var(--card); padding: 7px 9px; border-radius: 6px; }
+  .ev-assessment { font-size: 12.5px; line-height: 1.4; }
+  .ev-meta { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--muted); }
 
   /* Recruiter Recommendations */
   .recruiter-box { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px; }
   .recruiter-box h4 { margin: 0 0 8px 0; color: #1e40af; font-size: 14px; font-weight: 700; }
   .recruiter-box ul { margin: 0; padding-left: 18px; font-size: 13px; color: #1e3a8a; }
   .recruiter-box li { margin-bottom: 4px; }
+  .recruiter-box { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid var(--accent); border-radius: 9px; padding: 12px; }
+  .recruiter-box h4 { margin: 0 0 6px 0; color: #1e40af; font-size: 13.5px; font-weight: 700; }
+  .recruiter-box ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: #1e3a8a; }
+  .recruiter-box li { margin-bottom: 3px; }
 </style>
 </head>
 <body>
@@ -148,6 +225,43 @@
     </div>
   </header>
 
+  <!-- Job Description Configuration Setup Card -->
+  <div id="jdCard" class="jd-box">
+    <div class="jd-header" onclick="toggleJdCollapse()">
+      <div class="jd-header-title">
+        <span>📋</span>
+        <span>Target Job Description & Criteria</span>
+        <span id="jdRolePill" class="role-pill">Senior Python & AI Engineer</span>
+      </div>
+      <span id="jdToggleIcon" class="jd-toggle">▲ Minimize</span>
+    </div>
+
+    <div id="jdBody" class="jd-body">
+      <div class="jd-row">
+        <div style="flex: 1.3;">
+          <label class="jd-label">Quick Job Template Preset</label>
+          <select id="jdTemplateSelect" class="jd-select">
+            <option value="">-- Choose Preset or Write Custom JD --</option>
+          </select>
+        </div>
+        <div style="flex: 1;">
+          <label class="jd-label">Candidate Name</label>
+          <input type="text" id="candidateNameInput" class="jd-input" placeholder="e.g. Alex Morgan" value="Candidate" />
+        </div>
+      </div>
+
+      <div>
+        <label class="jd-label">Target Role / Position Title</label>
+        <input type="text" id="jobTitleInput" class="jd-input" placeholder="e.g. Senior Python & AI Engineer" value="Senior Python & AI Engineer" />
+      </div>
+
+      <div>
+        <label class="jd-label">Job Description, Requirements & Scenarios to Assess</label>
+        <textarea id="jobDescInput" class="jd-textarea" rows="4" placeholder="Enter key responsibilities, required technical skills, scenarios to test..."></textarea>
+      </div>
+    </div>
+  </div>
+
   <div id="chat"><div class="empty" id="empty">Connecting to backend...</div></div>
   <div id="status"></div>
 
@@ -156,6 +270,7 @@
     <div>
       <strong>Interview Concluded!</strong>
       <div style="font-size: 12.5px; color: var(--muted);">Evaluation report generated with scores & recommendations.</div>
+      <div style="font-size: 12px; color: var(--muted);">Evaluation report generated with JD suitability analysis.</div>
     </div>
     <button class="small primary" id="viewCurrentReportBtn">📄 View Report</button>
   </div>
@@ -203,9 +318,11 @@
 
 <!-- ===================================================================== -->
 <!-- REPUTATION / PAST REPORTS DRAWER MODAL -->
+<!-- RECRUITER / PAST REPORTS DRAWER MODAL -->
 <!-- ===================================================================== -->
 <div id="reportsListModal" class="modal-overlay hidden">
   <div class="modal" style="max-width: 600px;">
+  <div class="modal" style="max-width: 620px;">
     <div class="modal-header">
       <h2>Recruiter Evaluation Reports</h2>
       <button class="small" id="closeReportsListBtn">✕</button>
@@ -225,10 +342,19 @@ const reportBanner = $("reportBanner"), reportModal = $("reportModal");
 let currentMode = "basic";
 let currentRoomName = null;
 let activeTranscript = []; // Session transcript capture
+let activeTranscript = [];
+let jdTemplates = [];
+let isJdCollapsed = false;
 
 function setStatus(text, isError = false) {
   statusEl.textContent = text || "";
   statusEl.className = isError ? "error" : "";
+}
+
+function toggleJdCollapse() {
+  isJdCollapsed = !isJdCollapsed;
+  $("jdBody").classList.toggle("hidden", isJdCollapsed);
+  $("jdToggleIcon").textContent = isJdCollapsed ? "▼ Expand" : "▲ Minimize";
 }
 
 function addMessage(who, text) {
@@ -238,6 +364,8 @@ function addMessage(who, text) {
   if (who !== "system") {
     const label = document.createElement("small");
     label.textContent = who === "you" ? "You" : (currentMode === "livekit" ? "AI Interviewer" : "Assistant");
+    const roleTitle = $("jobTitleInput") ? $("jobTitleInput").value.trim() : "Role";
+    label.textContent = who === "you" ? ($("candidateNameInput").value.trim() || "You") : `AI Interviewer (${roleTitle})`;
     div.appendChild(label);
   }
   div.appendChild(document.createTextNode(text));
@@ -254,9 +382,58 @@ function addMessage(who, text) {
 }
 
 // =====================================================================
+// JD TEMPLATE MANAGEMENT
+// =====================================================================
+async function loadJdTemplates() {
+  try {
+    const res = await fetch("/api/jd/templates");
+    if (res.ok) {
+      jdTemplates = await res.json();
+      const select = $("jdTemplateSelect");
+      select.innerHTML = '<option value="">-- Choose Preset or Write Custom JD --</option>';
+      
+      jdTemplates.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = t.name;
+        select.appendChild(opt);
+      });
+
+      // Default to Python AI preset
+      if (jdTemplates.length > 0) {
+        select.value = jdTemplates[0].id;
+        applyTemplate(jdTemplates[0]);
+      }
+    }
+  } catch (e) {
+    console.debug("Could not fetch JD templates:", e);
+  }
+}
+
+function applyTemplate(template) {
+  if (!template) return;
+  $("jobTitleInput").value = template.job_title;
+  $("jobDescInput").value = template.job_description;
+  $("jdRolePill").textContent = template.job_title;
+}
+
+$("jdTemplateSelect").onchange = (e) => {
+  const selected = jdTemplates.find(t => t.id === e.target.value);
+  if (selected) {
+    applyTemplate(selected);
+  }
+};
+
+$("jobTitleInput").oninput = (e) => {
+  $("jdRolePill").textContent = e.target.value.trim() || "Target Role";
+};
+
+// =====================================================================
 // MODE DISCOVERY & INITIALIZATION
 // =====================================================================
 async function initMode() {
+  await loadJdTemplates();
+
   try {
     const res = await fetch("/api/mode");
     const data = await res.json();
@@ -376,6 +553,7 @@ function speakReply(text) {
 
 // =====================================================================
 // LIVEKIT AGENT MODE
+// LIVEKIT AGENT MODE (JD Driven)
 // =====================================================================
 let livekitRoom = null;
 let isCallActive = false;
@@ -386,12 +564,14 @@ function setupLiveKitMode(meta) {
   $("livekitControls").classList.remove("hidden");
   $("basicControls").classList.add("hidden");
   $("empty").textContent = `Ready! Click 📞 to start your interview with ${meta.agent_name || "the AI Interviewer"}.`;
+  $("empty").textContent = `Configure the Job Description above, then click 📞 to begin the interview.`;
   
   dot.classList.add("on");
   connText.textContent = "LiveKit Ready";
   mainBtn.disabled = false;
   mainBtn.textContent = "📞";
   mainBtn.title = "Start Interview Call";
+  mainBtn.title = "Start Interview for this JD";
 
   mainBtn.onclick = () => {
     if (isCallActive) disconnectLiveKit();
@@ -409,12 +589,30 @@ async function connectLiveKit() {
   }
 
   setStatus("Requesting LiveKit session token & dispatching agent...");
+  const jobTitle = $("jobTitleInput").value.trim() || "Target Position";
+  const jobDesc = $("jobDescInput").value.trim();
+  const candidateName = $("candidateNameInput").value.trim() || "Candidate";
+
+  setStatus(`Configuring interview for '${jobTitle}' and dispatching agent...`);
   mainBtn.disabled = true;
   reportBanner.classList.add("hidden");
   activeTranscript = [];
 
+  // Minimize JD box during active interview
+  if (!isJdCollapsed) toggleJdCollapse();
+
   try {
     const res = await fetch("/api/livekit/token");
+    const res = await fetch("/api/livekit/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        job_title: jobTitle,
+        job_description: jobDesc,
+        candidate_name: candidateName,
+      })
+    });
+
     if (!res.ok) {
       const err = await res.json();
       throw new Error(err.detail || "Failed to generate token");
@@ -442,6 +640,7 @@ async function connectLiveKit() {
 
     livekitRoom.on(LivekitClient.RoomEvent.ParticipantConnected, (participant) => {
       addMessage("system", `${participant.identity || "AI Interviewer"} joined the session.`);
+      addMessage("system", `AI Interviewer joined for the '${jobTitle}' role.`);
       setStatus("Interviewer connected! Listening...");
     });
 
@@ -474,12 +673,15 @@ async function connectLiveKit() {
 
     addMessage("system", `Connected to room: ${room}. AI Interviewer is ready.`);
     setStatus("Connected! Speak into your microphone.");
+    addMessage("system", `Connected to room: ${room}. AI Interviewer is reviewing your JD...`);
+    setStatus(`Connected! Interviewing for ${jobTitle}.`);
 
   } catch (err) {
     console.error("LiveKit connection error:", err);
     setStatus("Connection failed: " + err.message, true);
     mainBtn.disabled = false;
     isCallActive = false;
+    if (isJdCollapsed) toggleJdCollapse();
   }
 }
 
@@ -510,6 +712,8 @@ function onLiveKitDisconnected() {
 
   addMessage("system", "Interview session ended.");
   setStatus("Call ended. Generating report...");
+  addMessage("system", "Interview session concluded.");
+  setStatus("Call ended. Evaluating candidate against JD...");
 
   // Reveal evaluation report banner & trigger check
   reportBanner.classList.remove("hidden");
@@ -522,6 +726,10 @@ function onLiveKitDisconnected() {
 async function checkAndDisplayReport(sessionId) {
   if (!sessionId) return;
   // If no backend report exists yet, we can trigger evaluation
+  const jobTitle = $("jobTitleInput").value.trim() || "Target Position";
+  const jobDesc = $("jobDescInput").value.trim();
+  const candidateName = $("candidateNameInput").value.trim() || "Candidate";
+
   try {
     let res = await fetch(`/api/reports/${sessionId}`);
     if (!res.ok && activeTranscript.length > 0) {
@@ -533,6 +741,9 @@ async function checkAndDisplayReport(sessionId) {
           session_id: sessionId,
           candidate_name: "Candidate",
           job_role: "Assessed Role",
+          candidate_name: candidateName,
+          job_role: jobTitle,
+          job_description: jobDesc,
           transcript: activeTranscript
         })
       });
@@ -552,6 +763,11 @@ $("viewCurrentReportBtn").onclick = () => {
 async function openReportModal(sessionId) {
   reportModal.classList.remove("hidden");
   $("modalContent").innerHTML = `<div style="text-align:center; padding: 40px; color: var(--muted);">Generating and loading evaluation report...</div>`;
+  $("modalContent").innerHTML = `<div style="text-align:center; padding: 40px; color: var(--muted);">Generating JD suitability evaluation report...</div>`;
+
+  const jobTitle = $("jobTitleInput").value.trim() || "Target Position";
+  const jobDesc = $("jobDescInput").value.trim();
+  const candidateName = $("candidateNameInput").value.trim() || "Candidate";
 
   try {
     let res = await fetch(`/api/reports/${sessionId}`);
@@ -563,6 +779,9 @@ async function openReportModal(sessionId) {
           session_id: sessionId,
           candidate_name: "Candidate",
           job_role: "Software Engineering / Technical Role",
+          candidate_name: candidateName,
+          job_role: jobTitle,
+          job_description: jobDesc,
           transcript: activeTranscript
         })
       });
@@ -611,8 +830,18 @@ function renderReport(r) {
       <div class="ev-assessment"><strong>Assessor Notes:</strong> ${ev.assessment}</div>
       ${ev.observed_strengths && ev.observed_strengths.length ? `<div style="font-size: 12px; color: var(--success);">✓ Strengths: ${ev.observed_strengths.join(", ")}</div>` : ''}
       ${ev.observed_weaknesses && ev.observed_weaknesses.length ? `<div style="font-size: 12px; color: var(--warning);">⚠ Gaps: ${ev.observed_weaknesses.join(", ")}</div>` : ''}
+      <div class="ev-assessment"><strong>Assessor Analysis:</strong> ${ev.assessment}</div>
+      ${ev.observed_strengths && ev.observed_strengths.length ? `<div style="font-size: 11.5px; color: var(--success);">✓ Strengths: ${ev.observed_strengths.join(", ")}</div>` : ''}
+      ${ev.observed_weaknesses && ev.observed_weaknesses.length ? `<div style="font-size: 11.5px; color: var(--warning);">⚠ Gaps against JD: ${ev.observed_weaknesses.join(", ")}</div>` : ''}
     </div>
   `).join("");
+
+  const jdBlock = r.job_description ? `
+    <details class="report-jd-box">
+      <summary>📄 View Evaluated Job Description & Requirements</summary>
+      <div style="margin-top: 6px; white-space: pre-wrap; font-family: inherit;">${r.job_description}</div>
+    </details>
+  ` : '';
 
   $("modalContent").innerHTML = `
     <!-- Hero / Summary Banner -->
@@ -626,14 +855,21 @@ function renderReport(r) {
         <div class="hero-subtitle">Date: ${r.interview_date} | Session: ${r.session_id}</div>
         <div style="margin-top: 6px;">
           <span class="rec-badge rec-${recClass}">${r.recommendation}</span>
+        <div class="hero-subtitle">Date: ${r.interview_date} | Room: ${r.session_id}</div>
+        <div style="margin-top: 5px;">
+          <span class="rec-badge rec-${recClass}">Recommendation: ${r.recommendation}</span>
         </div>
         <p style="margin: 8px 0 0 0; font-size: 13.5px; line-height: 1.45;">${r.executive_summary}</p>
+        <p style="margin: 6px 0 0 0; font-size: 13px; line-height: 1.45;">${r.executive_summary}</p>
       </div>
     </div>
+
+    ${jdBlock}
 
     <!-- Competency Breakdown -->
     <div>
       <h4 style="margin: 0 0 10px 0; font-size: 15px;">Competency Evaluation Scores</h4>
+      <h4 style="margin: 0 0 8px 0; font-size: 14.5px;">Competency Evaluation Scores</h4>
       <div class="category-grid">
         ${categoriesHtml || '<div style="color:var(--muted);">No category metrics available.</div>'}
       </div>
@@ -643,6 +879,7 @@ function renderReport(r) {
     <div class="two-cols">
       <div class="box-card box-strengths">
         <h4>✓ Key Strengths</h4>
+        <h4>✓ Key Strengths for this Role</h4>
         <ul>${strengthsHtml || '<li>Good engagement demonstrated throughout discussion.</li>'}</ul>
       </div>
       <div class="box-card box-weaknesses">
@@ -655,11 +892,14 @@ function renderReport(r) {
     <div class="evidence-section">
       <h4>Interview Evidence & Q&A Analysis</h4>
       <div>${evidenceHtml || '<div style="color:var(--muted); font-size: 13px;">No direct Q&A turns captured in this session.</div>'}</div>
+      <h4>Interview Evidence & JD Alignment Breakdown</h4>
+      <div>${evidenceHtml || '<div style="color:var(--muted); font-size: 12.5px;">No direct Q&A turns captured in this session.</div>'}</div>
     </div>
 
     <!-- Recruiter Guidance -->
     <div class="recruiter-box">
       <h4>📋 Actionable Recruiter Recommendations</h4>
+      <h4>📋 Actionable Recruiter Next Steps</h4>
       <ul>${recsHtml || '<li>Conduct technical deep-dive on system design in subsequent stage.</li>'}</ul>
     </div>
   `;
@@ -686,9 +926,12 @@ $("openReportsBtn").onclick = async () => {
 
     $("reportsListContent").innerHTML = reports.map(r => `
       <div style="background: var(--bot); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+      <div style="background: var(--bot); border: 1px solid var(--border); border-radius: 8px; padding: 11px; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center;">
         <div>
           <div style="font-weight: 700; font-size: 14px;">${r.candidate_name} - ${r.job_role}</div>
           <div style="font-size: 12px; color: var(--muted);">${r.interview_date} &bull; Score: <strong>${r.overall_score}%</strong> &bull; <span style="font-weight: 600;">${r.recommendation}</span></div>
+          <div style="font-weight: 700; font-size: 13.5px;">${r.candidate_name} &bull; ${r.job_role}</div>
+          <div style="font-size: 11.5px; color: var(--muted);">${r.interview_date} &bull; Score: <strong>${r.overall_score}%</strong> &bull; <span style="font-weight: 600;">${r.recommendation}</span></div>
         </div>
         <button class="small primary" onclick="openReportModal('${r.session_id}'); $('reportsListModal').classList.add('hidden');">View Report</button>
       </div>
